@@ -55,18 +55,25 @@ def tem_vaga(data,pessoas,area=None):
 def formatar_dia(dia):
  return f'{DIAS_SEMANA[dia.weekday()]}, {dia:%d/%m}'
 
+def janela_encerrada_hoje(data):
+ if data!=timezone.localdate():return False
+ maximo=datetime.strptime(settings.RESERVA_CHEGADA_MAXIMA,'%H:%M').time()
+ return timezone.localtime().time()>=maximo
+
 def disponibilidade(data,pessoas,area):
  if pessoas>settings.RESERVA_MAX_PESSOAS:
   return {'available':False,'message':f'Reservas online aceitam até {settings.RESERVA_MAX_PESSOAS} pessoas. Para grupos maiores, contate a pizzaria.','alternatives':[]}
- if tem_vaga(data,pessoas,area):return {'available':True,'message':'Há mesa disponível para este dia.','alternatives':[]}
+ encerrado_hoje=janela_encerrada_hoje(data)
+ if not encerrado_hoje and tem_vaga(data,pessoas,area):return {'available':True,'message':'Há mesa disponível para este dia.','alternatives':[]}
  alternativas=[]
- if area in ('interna','externa') and tem_vaga(data,pessoas):
+ if not encerrado_hoje and area in ('interna','externa') and tem_vaga(data,pessoas):
   alternativas.append('Área '+('externa' if area=='interna' else 'interna')+' disponível neste dia')
  dia=data
  while len(alternativas)<3 and dia<data+timedelta(days=14):
   dia+=timedelta(days=1)
   if tem_vaga(dia,pessoas,area):alternativas.append(formatar_dia(dia).capitalize())
- return {'available':False,'message':'Sem disponibilidade para este dia. Escolha outra data ou área.','alternatives':alternativas}
+ mensagem='Horário de chegada encerrado para hoje. Escolha outra data.' if encerrado_hoje else 'Sem disponibilidade para este dia. Escolha outra data ou área.'
+ return {'available':False,'message':mensagem,'alternatives':alternativas}
 
 def assinatura(dados):
  return hashlib.sha256(json.dumps(dados,sort_keys=True,default=str).encode()).hexdigest()

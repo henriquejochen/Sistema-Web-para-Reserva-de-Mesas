@@ -1,6 +1,6 @@
-# Contrato proposto para integrar o frontend
+# Contrato da API (Front-end e Back-end)
 
-Implementação do frontend em `feat/reserva-sem-conta`, preparada em 08/11/2026. Este é um contrato proposto para aprovação e implementação pela equipe de backend; não descreve endpoints Django já existentes.
+Contrato definido na etapa de front-end (`feat/reserva-sem-conta`) e **implementado integralmente no backend Django** (`backend/reservas/`), servindo de referência oficial para a integração entre cliente React e servidor.
 
 ## Modos
 

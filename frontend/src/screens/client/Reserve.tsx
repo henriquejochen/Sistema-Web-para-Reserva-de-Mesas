@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Screen } from "../../types/navigation";
 import type { BookingDraft, GuestContact } from "../../types/reservation";
-import { colors, inputClass, localDateISO } from "../../constants/theme";
+import {
+  colors,
+  defaultBookingDate,
+  inputClass,
+  localDateISO,
+} from "../../constants/theme";
 import { PageTitle } from "../../components/ui/PageTitle";
 import { Card } from "../../components/ui/Card";
 import { Field } from "../../components/ui/Field";
@@ -79,6 +84,16 @@ export function Reserve({
       </p>
     ) : null;
   const unavailable = availability.data?.available === false;
+  const now = new Date();
+  const minDate = defaultBookingDate(now, config.maxArrival);
+  const nextMinute = new Date(now.getTime() + 60_000);
+  const nextHHMM = `${String(nextMinute.getHours()).padStart(2, "0")}:${String(nextMinute.getMinutes()).padStart(2, "0")}`;
+  const minArrival =
+    booking.date === localDateISO(now) &&
+    nextHHMM > config.minArrival &&
+    nextHHMM <= config.maxArrival
+      ? nextHHMM
+      : config.minArrival;
   return (
     <>
       <PageTitle
@@ -141,7 +156,7 @@ export function Reserve({
                     type="date"
                     required
                     className={inputClass}
-                    min={localDateISO()}
+                    min={minDate}
                     value={booking.date}
                     aria-invalid={!!fields.date}
                     aria-describedby={fields.date ? "date-error" : undefined}
@@ -164,7 +179,7 @@ export function Reserve({
                     name="arrivalTime"
                     type="time"
                     required
-                    min={config.minArrival}
+                    min={minArrival}
                     max={config.maxArrival}
                     className={inputClass}
                     value={booking.arrivalTime}
@@ -175,7 +190,7 @@ export function Reserve({
                     }
                   />
                   <span id="arrival-hint" className="text-sm font-normal">
-                    Entre {config.minArrival} e {config.maxArrival}.
+                    Entre {minArrival} e {config.maxArrival}.
                   </span>
                   {fieldError("arrivalTime")}
                 </Field>

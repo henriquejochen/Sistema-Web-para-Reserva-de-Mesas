@@ -1,7 +1,5 @@
 export type Screen =
   | "login"
-  | "register"
-  | "verify"
   | "client"
   | "reserve"
   | "confirmation"
@@ -9,8 +7,6 @@ export type Screen =
   | "admin"
   | "daily"
   | "tables";
-
-export type VerificationMethod = "email" | "phone";
 
 export type Role = "client" | "admin";
 

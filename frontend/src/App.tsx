@@ -5,7 +5,7 @@ import type {
   GuestContact,
   GuestReservation,
 } from "./types/reservation";
-import { defaultBooking } from "./constants/theme";
+import { defaultBooking, defaultBookingDate } from "./constants/theme";
 import { MainLayout } from "./layouts/MainLayout";
 import { Login } from "./screens/auth/Login";
 import { ClientHome } from "./screens/client/ClientHome";
@@ -73,6 +73,15 @@ export default function App() {
         if (active) {
           setConfig(configuration);
           setSession(staff.authenticated);
+          const minDate = defaultBookingDate(
+            new Date(),
+            configuration.maxArrival,
+          );
+          setBooking((prev) =>
+            prev.arrivalTime === "" && prev.date < minDate
+              ? { ...prev, date: minDate }
+              : prev,
+          );
         }
       })
       .catch((e) => {
@@ -174,7 +183,10 @@ export default function App() {
       const created = await backend.create(booking, contact, requestId.current);
       setReservation(created);
       go("confirmation", created.token);
-      setBooking({ ...defaultBooking });
+      setBooking({
+        ...defaultBooking,
+        date: defaultBookingDate(new Date(), config?.maxArrival),
+      });
       setContact({ name: "", phone: "" });
       requestId.current = crypto.randomUUID();
     } catch (e) {

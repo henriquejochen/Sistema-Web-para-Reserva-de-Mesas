@@ -1,84 +1,128 @@
-# Pizzaria Reservas
+# Pizzaria Di Napoli — Sistema Web para Reserva de Mesas
 
-Aplicação web para consulta de disponibilidade e reserva de mesas em uma pizzaria.
+Aplicação web completa para consulta de disponibilidade, reserva de mesas sem exigência de cadastro e gerenciamento operacional de salão para uma pizzaria.
 
 ## Objetivo
 
-Facilitar o agendamento de mesas pelos clientes e oferecer aos funcionários uma visão organizada das reservas da pizzaria.
+Centralizar e facilitar o agendamento de mesas pelos clientes — sem necessidade de criar conta ou senha — e oferecer à equipe do estabelecimento um painel seguro e organizado para recepção, controle de atrasos e gestão das mesas.
 
-## Situação do projeto
+## Situação atual do projeto
 
-O projeto está na fase de prototipação. Nesta etapa serão definidos o escopo, as telas, o fluxo do usuário, o modelo inicial do banco de dados e a infraestrutura de trabalho.
+**Concluído e integrado (pronto para produção/apresentação).**
 
-## Funcionalidades previstas
+Todas as etapas previstas — levantamento de requisitos, prototipação, modelagem de banco relacional, interface responsiva (mobile-first), API REST no Django, integração ponta a ponta, testes automatizados e empacotamento Docker para nuvem (Render + Neon PostgreSQL) — encontram-se implementadas:
 
-### Cliente
+- **Front-end e Back-end integrados:** fluxo completo de reserva sem conta, acesso/cancelamento por link exclusivo (`#reserva=...`) e área administrativa autenticada (`/equipe`).
+- **Regras de negócio e consistência no banco:** alocação automática da menor mesa (ou junção de mesas da mesma área), proteção transacional contra reservas simultâneas (`UNIQUE` condicional por mesa/dia), `Idempotency-Key` contra duplicidades, proteção CSRF e *rate limiting*.
+- **Infraestrutura pronta para nuvem:** imagem única via `Dockerfile` (servindo SPA + API + Admin na mesma origem com WhiteNoise e Gunicorn) configurada em `render.yaml`.
 
-- Consultar horários disponíveis;
-- Informar data, horário e quantidade de pessoas;
-- Realizar uma reserva;
-- Consultar e cancelar suas reservas;
-- Visualizar a confirmação da reserva.
+## Funcionalidades implementadas
 
-### Funcionário/administrador
+### Cliente (acesso público, sem conta)
 
-- Cadastrar e alterar mesas;
-- Consultar as reservas do dia;
-- Confirmar a chegada do cliente;
-- Cancelar ou concluir uma reserva.
+- Consultar disponibilidade por data, tamanho do grupo e preferência de área (interna, externa ou sem preferência), com sugestão automática de datas/áreas alternativas quando lotado;
+- Realizar reserva em duas etapas informando previsão de chegada, nome, telefone com DDD e observações opcionais;
+- Receber confirmação imediata com código identificador, mesa(s) alocada(s) pelo servidor e link exclusivo (`#reserva=...`);
+- Consultar e cancelar reservas futuras pelo link exclusivo, com proteção contra cliques duplicados (`Idempotency-Key`).
 
-## Tecnologias propostas
+### Equipe / Administrador (área autenticada em `/equipe`)
 
-- Front-end: HTML, CSS, JavaScript e Bootstrap;
-- Back-end: Phyton e Django;
-- Banco de dados: PostgreSQL;
-- Prototipação: Figma;
-- Versionamento: Git e GitHub;
-- Kanban: Jira;
+- Autenticação por sessão com proteção CSRF e controle de permissão (`is_staff`);
+- Painel diário com indicadores em tempo real (reservas do dia, aguardando chegada e grupos presentes);
+- Lista de reservas do dia com busca por cliente/telefone/código, filtros por status e horário de chegada, e atualização automática;
+- Confirmação de chegada, conclusão de atendimento, cancelamento e liberação por ausência após tolerância configurável (calculada no servidor);
+- Cadastro, edição de capacidade/área/situação operacional e ativação/inativação segura de mesas (preservando histórico e protegendo reservas futuras).
 
-As tecnologias podem ser ajustadas pela equipe antes do início da implementação.
+## Tecnologias utilizadas
+
+- **Front-end:** React 19, TypeScript, Tailwind CSS v4 e Vite;
+- **Back-end:** Python 3, Django 5, Django REST Framework, Gunicorn e WhiteNoise;
+- **Banco de dados:** PostgreSQL (produção via Neon) e SQLite (desenvolvimento local);
+- **Testes e qualidade:** Playwright (testes E2E multi-navegador), `django.test` (testes de API/regras de negócio) e Oxlint;
+- **Infraestrutura e deploy:** Docker (multi-stage build) e Render;
+- **Prototipação, versionamento e gestão:** Figma, Git/GitHub e Jira.
 
 ## Estrutura do repositório
 
 ```text
-pizzaria-reservas/
-├── backend/        # API e regras de negócio
-├── database/       # Modelo e scripts do banco
-├── docs/           # Requisitos, protótipo e planejamento
-├── frontend/       # Interface da aplicação
-├── .editorconfig
-├── .gitignore
+.
+├── backend/        # API REST em Django, regras de negócio, alocação e testes
+├── database/       # Scripts SQL de referência (schema e carga inicial de mesas)
+├── docs/           # Requisitos, fluxo, contrato de API e guia de deploy
+├── frontend/       # Aplicação SPA em React + TypeScript + Tailwind e testes E2E
+├── Dockerfile      # Build unificado (Front-end + Django na mesma origem)
+├── render.yaml     # Blueprint de deploy para o Render
 └── README.md
 ```
 
-## Como colaborar
+## Como executar localmente
 
-1. Atualize a branch principal: `git pull origin main`;
-2. Crie uma branch para a tarefa: `git switch -c feature/nome-da-tarefa`;
-3. Faça commits pequenos e descritivos;
-4. Envie a branch: `git push -u origin feature/nome-da-tarefa`;
-5. Abra um Pull Request e peça a revisão de outro integrante.
+### 1. Back-end (Django)
 
-Exemplos de commits:
-
-```text
-docs: adiciona requisitos da reserva
-feat: cria formulário de reserva
-fix: impede reserva em horário ocupado
+```powershell
+cd backend
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+python manage.py migrate
+python manage.py criar_mesas
+python manage.py createsuperuser
+python manage.py runserver
 ```
+
+Mais detalhes dos endpoints e variáveis em [backend/README.md](backend/README.md).
+
+### 2. Front-end (React + Vite)
+
+Em outro terminal:
+
+```powershell
+cd frontend
+npm ci
+```
+
+Para conectar ao Django rodando em `http://localhost:8000`, crie o arquivo `frontend/.env.local` com:
+
+```env
+VITE_API_BASE_URL=http://localhost:8000/api
+```
+
+Em seguida, inicie o servidor de desenvolvimento:
+
+```powershell
+npm run dev
+```
+
+> Sem `VITE_API_BASE_URL`, a interface opera em **modo demonstração local** (identificado visualmente na tela), útil para testes rápidos de interface sem servidor.
+
+## Testes automatizados
+
+- **Back-end (regras de negócio, concorrência, permissões e CSRF):**
+  ```powershell
+  cd backend
+  python manage.py test reservas
+  ```
+- **Front-end (lint, tipagem, build e testes E2E com Playwright):**
+  ```powershell
+  cd frontend
+  npm run lint
+  npm run build
+  npm run test:browser
+  ```
 
 ## Documentação
 
-- [Escopo e requisitos](docs/requisitos.md)
+- [Escopo, requisitos e regras de negócio](docs/requisitos.md)
 - [Fluxo de reserva](docs/fluxo-reserva.md)
+- [Contrato da API Front-end / Back-end](docs/contrato-api-frontend.md)
+- [Guia de publicação no Render + Neon](docs/deploy-render.md)
 - [Planejamento da prototipação](docs/prototipo.md)
-- [Quadro Kanban inicial](docs/kanban.md)
-- [Modelo inicial do banco](database/schema.sql)
+- [Modelo relacional do banco (SQL)](database/schema.sql) e [carga inicial de mesas](database/seed.sql)
 
 ## Equipe
 
-- Kauã Fernandes Ghizzo — Líder, Scrum Master e QA
-- Henrique Jochen de Oliveira — UX/UI Front-End
-- Thiago de Souza Devilla — Back-end
-- Vinicius Nunes Westrup — Adm Banco de Dados (DBA)
-
+- **Kauã Fernandes Ghizzo** — Líder, Scrum Master e QA
+- **Henrique Jochen de Oliveira** — UX/UI Front-End
+- **Thiago de Souza Devilla** — Back-end
+- **Vinicius Nunes Westrup** — Adm. Banco de Dados (DBA)

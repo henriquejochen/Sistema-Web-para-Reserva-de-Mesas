@@ -1,36 +1,41 @@
-# Front-end
+# Front-end — Pizzaria Di Napoli
 
-## Atualização para aprovação — 08/11/2026
+Interface web responsiva construída com **React 19, TypeScript, Tailwind CSS v4 e Vite**, integrada à API Django conforme [docs/contrato-api-frontend.md](../docs/contrato-api-frontend.md).
 
-Fluxo de reserva em duas etapas, gestão de mesas com cadastro/edição/inativação, filtros de reservas por status e chegada, navegação por URLs e suporte a Voltar/Avançar. Campos mantêm seus valores em falhas e entre as etapas. A interface exibe estados de requisição, respostas de conflito e permissões fornecidas pela API.
+## Modos de execução
 
-Sem `VITE_API_BASE_URL`, o modo é demonstrativo e identificado. Mesas e reservas são locais; a sessão demonstrativa dura na aba. Com a variável configurada, usa HTTP sem fallback para demonstração. O backend ainda precisa ser implementado conforme [contrato proposto](../docs/contrato-api-frontend.md).
+- **Integrado à API (`VITE_API_BASE_URL` definido):** realiza chamadas HTTP reais ao backend Django com cookies de sessão, proteção `X-CSRFToken`, `Idempotency-Key` na criação de reservas e validação das respostas do servidor. Em produção (Docker/Render), `VITE_API_BASE_URL=/api` serve site e API na mesma origem.
+- **Demonstração local (`VITE_API_BASE_URL` vazio):** exibe aviso de simulação na interface e armazena mesas e reservas localmente no navegador (`localStorage`/`sessionStorage`), com login demonstrativo (`equipe` / `napoli-demo`).
 
-`npm run build` compila; `npm run lint` verifica o código. Para testes de navegador: `npm ci`, `npx playwright install firefox webkit` e `npm run test:browser`. Chrome e Edge precisam estar instalados; Firefox e WebKit usam os motores do Playwright. A suíte inicia servidores nas portas 4173 e 4174 e usa dados fictícios/respostas de API simuladas. Testes reais com Django e aparelhos físicos continuam necessários.
+## Comandos principais
 
-O registro abaixo descreve o protótipo original; onde houver diferença, valem esta atualização e o contrato proposto.
+```bash
+npm ci               # Instala dependências
+npm run dev          # Inicia ambiente de desenvolvimento (http://localhost:5173)
+npm run lint         # Verifica código com Oxlint
+npm run build        # Checa tipos (tsc -b) e gera build de produção em dist/
+npm run test:browser # Executa suíte E2E com Playwright
+```
 
-Protótipo React + TypeScript + Vite da Pizzaria Di Napoli. Execute `npm ci` e `npm run dev`. Verifique a compilação com `npm run build`.
+Para conectar ao Django local (`http://localhost:8000`), crie `frontend/.env.local`:
 
-## Reserva por dia, sem conta
+```env
+VITE_API_BASE_URL=http://localhost:8000/api
+```
 
-1. O cliente abre o site sem login e escolhe “Reservar mesa”.
-2. Escolhe uma data a partir de hoje (todos os dias da semana), número de pessoas e área preferida. Rodízio apenas de quarta a sábado.
-3. Informa a previsão de chegada. Esse horário orienta a recepção e o cálculo de atraso; não divide disponibilidade em faixas.
-4. Informa nome fictício e telefone com DDD de 10 ou 11 dígitos e confirma.
-5. Salva o link exclusivo. Reabrir no mesmo navegador e endereço recupera a reserva, inclusive após recarregar.
-6. “Consultar reserva” exige esse link; não mostra histórico pelo telefone. O cliente pode confirmar ou desistir do cancelamento.
+## Principais fluxos da interface
 
-## Equipe
+### Reserva por dia, sem conta (`/`, `/reservar`, `/reserva`)
 
-Acesse diretamente `/equipe`. Não existe botão no site público. Usuário de demonstração: `equipe`; senha: `napoli-demo`. A autenticação é simulada; recarregar a área da equipe exige entrar novamente. O endereço separado não é um controle de segurança.
+1. O cliente acessa o site sem login e escolhe **Reservar mesa**.
+2. Seleciona data, número de pessoas, área preferida e previsão de chegada (respeitando o horário configurado pelo servidor; após o encerramento do dia atual, a data inicial já avança automaticamente para o dia seguinte).
+3. Informa nome, telefone com DDD (10 ou 11 dígitos) e observação opcional, revisando o resumo antes de confirmar.
+4. Recebe o código da reserva, mesa(s) alocada(s) e o **link exclusivo** (`#reserva=...`), com botão para copiar.
+5. Em **Consultar reserva**, acessa ou cancela reservas futuras usando exclusivamente esse link.
 
-O painel lê as reservas criadas neste navegador. Em “Reservas do dia”, escolha a data da reserva e teste a busca, confirmação da chegada e conclusão do atendimento. Os atrasos são calculados a partir da data e previsão de chegada e atualizados a cada 30 segundos.
+### Área da equipe (`/equipe`, `/equipe/reservas`, `/equipe/mesas`)
 
-Após 15 minutos, há um alerta. Após 30 minutos, uma reserva confirmada sem chegada pode ser cancelada por ausência pelo botão “Liberar por ausência”, com confirmação. Nada é cancelado automaticamente. Grupos presentes ou atendimentos concluídos não podem ser liberados por ausência. A alocação física e os estados das mesas continuam demonstrativos e independentes.
-
-Reservas antigas sem previsão de chegada continuam acessíveis, mas não recebem alertas de atraso. Links antigos com horário usam esse horário como previsão de chegada.
-
-## Limites
-
-Use apenas dados fictícios. Não são enviadas mensagens e não há backend ou controle real de disponibilidade. Os registros ficam no localStorage deste navegador e endereço; não funcionam em outros dispositivos e desaparecem ao limpar o armazenamento. A API deverá autenticar a equipe e validar autorização, dados, disponibilidade por dia e cancelamentos no servidor. O modelo de banco inicial ainda precisa acompanhar esse fluxo.
+- Acesso restrito a usuários autenticados da equipe (`is_staff` no Django).
+- **Painel:** resumo rápido das reservas de hoje, grupos aguardando chegada e grupos presentes.
+- **Reservas do dia:** filtro por data, busca por nome/telefone/código, filtro por status e previsão de chegada, alerta visual de atraso (15 min) e ações autorizadas pelo servidor (*Confirmar chegada*, *Concluir atendimento*, *Cancelar reserva* e *Liberar por ausência* após 30 min).
+- **Gerenciamento de mesas:** cadastro de novas mesas, edição de número/capacidade/área/situação operacional e ativação/inativação validada pelo servidor.

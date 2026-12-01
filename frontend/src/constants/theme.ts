@@ -27,10 +27,19 @@ export const inputClass =
 export function localDateISO(date = new Date()) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 }
+export function defaultBookingDate(now = new Date(), maxArrival = "21:30") {
+  const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  if (hhmm >= maxArrival) {
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return localDateISO(tomorrow);
+  }
+  return localDateISO(now);
+}
 export const todayISO = localDateISO();
 
 export const defaultBooking: BookingDraft = {
-  date: todayISO,
+  date: defaultBookingDate(),
   arrivalTime: "",
   guests: 2,
   area: "any",

@@ -1,4 +1,5 @@
 from datetime import datetime,timedelta
+from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import TestCase
@@ -90,6 +91,12 @@ class DisponibilidadeTests(Base):
  def test_configuracao(self):
   r=self.client.get('/api/configuration/')
   self.assertEqual(set(r.data),{'minArrival','maxArrival','maxGuests','graceMinutes','warningMinutes','contactPhone'})
+ def test_janela_encerrada_hoje_sugere_proximos_dias(self):
+  hoje=timezone.localdate()
+  tarde=timezone.make_aware(datetime.combine(hoje,datetime.strptime('21:35','%H:%M').time()),timezone.get_current_timezone())
+  with patch('reservas.services.timezone.localtime',return_value=tarde):
+   r=self.client.get('/api/availability/',{'date':str(hoje),'guests':2,'area':'any'})
+  self.assertFalse(r.data['available']);self.assertTrue(r.data['alternatives'])
 
 class EquipeTests(Base):
  def test_sem_login_retorna_401(self):
